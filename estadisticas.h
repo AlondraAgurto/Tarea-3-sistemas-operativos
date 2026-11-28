@@ -6,6 +6,7 @@
 #include "parametros.h"
 #include "simulacion.h"
 
+// Estructura para almacenar estadísticas de la simulación
 typedef struct {
     int bloques_totales;
     int bloques_ocupados;
@@ -19,6 +20,7 @@ typedef struct {
     bool detenida_por_fragmentacion;
 } EstadisticasSimulacion;
 
+// Función para calcular estadísticas de la simulación
 void calcular_estadisticas(const Disco *disco, const EstadoSimulacion *estado, EstadisticasSimulacion *stats);
 void imprimir_estadisticas(const ParametrosSimulacion *params, const EstadisticasSimulacion *stats);
 
