@@ -218,3 +218,47 @@ static void procesar_accesos(Disco *disco, const ParametrosSimulacion *params,
         }
     }
 }
+
+// Bucle principal de la simulación por unidad de tiempo
+bool ejecutar_simulacion(Disco *disco, const ParametrosSimulacion *params, EstadoSimulacion *estado) {
+    if (!disco || !params || !estado) return false;
+
+    // Definir la capacidad máxima de archivos simulados y reservar memoria para ellos
+    const int CAPACIDAD_ARCHIVOS = 512;
+    ArchivoSimulado *archivos = calloc((size_t)CAPACIDAD_ARCHIVOS, sizeof(ArchivoSimulado));
+    if (!archivos) return false;
+
+    // Inicializar la cantidad de archivos simulados a 0
+    int cantidad_archivos = 0;
+
+    // Bucle principal de la simulación que recorre cada unidad de tiempo hasta el tiempo máximo definido en el estado de la simulación
+    for (int t = 0; t <= estado->tiempo_maximo; t++) {
+        pthread_mutex_lock(&estado->mutex); // Bloquear el mutex para proteger el acceso concurrente al estado de la simulación
+        estado->tiempo_actual = t; // Actualizar el tiempo actual en el estado de la simulación
+
+        procesar_eliminaciones(disco, estado, archivos, cantidad_archivos, t); // Procesar las eliminaciones de archivos simulados que han alcanzado su tiempo de salida
+
+        if (!estado->detenida_por_fragmentacion) { // Si la simulación no está detenida por fragmentación, procesar las creaciones de nuevos archivos simulados
+            procesar_creaciones(disco, params, estado, archivos, &cantidad_archivos, CAPACIDAD_ARCHIVOS, t);
+        }
+
+        procesar_accesos(disco, params, estado, archivos, cantidad_archivos); // Procesar los accesos a archivos simulados que están activos y asignados en el disco
+
+        bool cortar_por_frag = estado->detenida_por_fragmentacion; // Guardar el estado de detención por fragmentación antes de desbloquear el mutex
+        pthread_mutex_unlock(&estado->mutex); // Desbloquear el mutex para permitir que otros hilos accedan al estado de la simulación
+
+        if (cortar_por_frag) { // Si la simulación está detenida por fragmentación, salir del bucle principal de la simulación
+            break;
+        }
+    }
+
+    // Limpia cualquier archivo asignado restante y libera memoria dinámica
+    for (int i = 0; i < cantidad_archivos; i++) {
+        if (archivos[i].asignado) {
+            liberar_archivo_simulado(disco, &archivos[i]);
+        }
+    }
+    free(archivos); // Liberar la memoria reservada para los archivos simulados
+
+    return true;
+}
