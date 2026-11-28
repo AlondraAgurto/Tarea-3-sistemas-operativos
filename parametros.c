@@ -58,3 +58,39 @@ static bool leer_entero_positivo(const char *prompt, int *valor) {
     *valor = (int)num; // Asigna el valor convertido al puntero proporcionado
     return true;
 }
+
+// Función para leer el mecanismo de asignación desde la entrada estándar
+static bool leer_mecanismo(MecanismoAsignacion *mec) {
+    char buffer[64]; // Buffer para almacenar la entrada del usuario
+
+    if (!mec) return false; // Verifica que el puntero no sea nulo
+
+    while (true) { // Bucle infinito hasta que se obtenga una entrada válida
+        printf("Mecanismo de asignacion (contigua / enlazada / indexada): "); // Solicita al usuario que ingrese el mecanismo de asignación
+        if (!fgets(buffer, sizeof(buffer), stdin)) { // Lee la entrada del usuario
+            return false;
+        }
+
+        buffer[strcspn(buffer, "\r\n")] = '\0'; // Elimina salto de línea final si existe
+
+        // Normaliza a minúsculas para aceptar entradas como "Contigua" o "CONTIGUA"
+        for (size_t i = 0; buffer[i] != '\0'; i++) { // Itera sobre cada carácter de la cadena
+            buffer[i] = (char)tolower((unsigned char)buffer[i]); // Convierte el carácter a minúscula
+        }
+
+        if (strcmp(buffer, "contigua") == 0) { // Compara la entrada con "contigua"
+            *mec = MEC_CONTIGUA;
+            return true;
+        }
+        if (strcmp(buffer, "enlazada") == 0) { // Compara la entrada con "enlazada"
+            *mec = MEC_ENLAZADA;
+            return true;
+        }
+        if (strcmp(buffer, "indexada") == 0) { // Compara la entrada con "indexada"
+            *mec = MEC_INDEXADA;
+            return true;
+        }
+
+        printf("Mecanismo invalido. Debe ser contigua, enlazada o indexada.\n");
+    }
+}
