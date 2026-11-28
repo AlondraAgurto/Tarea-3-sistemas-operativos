@@ -1,44 +1,48 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include "estructuras.h"
 #include "disco.h"
-#include "contigua.h"
-#include "indexada.h"
+#include "parametros.h"
+#include "simulacion.h"
+#include "estadisticas.h"
 
-// Función principal del programa
-int main() { 
-    int total_bloques = 20; // Número total de bloques en el disco
-    int tamano_bloque_kb = 4; // Tamaño de cada bloque en kilobytes
+#define TIEMPO_MAXIMO_SIMULACION 60
 
-    Disco *disco = crear_disco(total_bloques, tamano_bloque_kb); // Crea un disco con el número de bloques y tamaño de bloque especificados
-    if (!disco) { // Verifica si el disco fue creado correctamente
-        printf("Error al crear el disco\n"); // Imprime un mensaje de error si no se pudo crear el disco
-        return 1; // Retorna un código de error
+int main(void) {
+    srand((unsigned int)time(NULL));
+
+    ParametrosSimulacion params;
+    if (!leer_y_validar_parametros(&params)) {
+        fprintf(stderr, "Error al leer o validar los parametros de simulacion.\n");
+        return 1;
     }
 
-    printf("Disco creado con éxito . ݁⋆ ۶ৎ ݁˖ . ݁. || ≽^• ˕ • ྀི≼ -> Bloques libres: %d\n", calcular_espacio_libre(disco)); // Imprime el número de bloques libres en el disco
-
-    // Prueba de asignacion indexada
-    Archivo *archivo2 = crear_archivo("video.mp4", 16); // Crea un archivo con el nombre "video.mp4" y tamaño de 16 KB
-    if (!archivo2) { // Verifica si el archivo fue creado correctamente
-        printf("Error al crear el archivo\n"); // Imprime un mensaje de error si no se pudo crear el archivo
-        liberar_disco(disco); // Libera el disco antes de salir
-        return 1; // Retorna un código de error
+    Disco *disco = crear_disco(params.total_bloques, params.tamano_bloque_kb);
+    if (!disco) {
+        fprintf(stderr, "Error al crear el disco.\n");
+        return 1;
     }
 
-    if (asignar_indexada(disco, archivo2, tamano_bloque_kb)) { // Intenta asignar bloques en el disco para el archivo de forma indexada
-        printf("Archivo '%s' asignado de forma indexada con exito .✦ ݁˖ !!\n", archivo2->nombre); // Imprime un mensaje indicando que el archivo fue asignado correctamente
-    } else { // Si no se pudo asignar el archivo, imprime un mensaje de error
-        printf("No se pudo asignar el archivo de forma indexada.\n"); // Imprime un mensaje indicando que no se pudo asignar el archivo
+    printf("Disco creado con exito (%d bloques libres de %d KB).\n",
+           calcular_espacio_libre(disco), params.tamano_bloque_kb);
+
+    EstadoSimulacion estado;
+    inicializar_simulacion(&estado, TIEMPO_MAXIMO_SIMULACION);
+
+    if (!ejecutar_simulacion(disco, &params, &estado)) {
+        fprintf(stderr, "Error durante la ejecucion de la simulacion.\n");
+        destruir_simulacion(&estado);
+        liberar_disco(disco);
+        return 1;
     }
 
-    printf("⋆. 𐙚˚࿔ Bloques libres finales: 𝜗𝜚˚⋆ %d\n", calcular_espacio_libre(disco)); // Imprime el número de bloques libres en el disco después de la asignación
+    EstadisticasSimulacion stats;
+    calcular_estadisticas(disco, &estado, &stats);
+    imprimir_estadisticas(&params, &stats);
 
-    liberar_archivo(archivo2); // Libera la memoria ocupada por el archivo y sus bloques de datos
+    destruir_simulacion(&estado);
+    liberar_disco(disco);
 
-    liberar_disco(disco); // Libera la memoria ocupada por el disco y sus bloques
-
-    printf("Programa finalizado correctamente 𓇼 ⋆.˚ 𓆉 𓆝 𓆡⋆.˚\n"); // Imprime un mensaje indicando que el programa finalizó correctamente
-
-    return 0; // Retorna 0 indicando que el programa finalizó correctamente
+    return 0;
 }
