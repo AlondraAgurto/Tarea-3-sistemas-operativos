@@ -75,3 +75,24 @@ void calcular_estadisticas(const Disco *disco, EstadoSimulacion *estado, Estadis
         pthread_mutex_unlock(&estado->mutex);
     }
 }
+
+void imprimir_estadisticas(const ParametrosSimulacion *params, const EstadisticasSimulacion *stats) {
+    if (!params || !stats) return;
+
+    printf("────────୨ৎ─────────\n");
+    printf("\nRESUMEN DE SIMULACION\n");
+    printf("⋆˚꩜｡Mecanismo de asignacion : %s\n", nombre_mecanismo(params->mecanismo));
+    printf(".ᐟTamano de disco        : %d MB (%d KB por bloque)\n", params->tamano_disco_mb, params->tamano_bloque_kb);
+    printf("˚˖𓍢ִ໋❀Bloques totales        : %d\n", stats->bloques_totales);
+    printf("𐔌՞. .՞𐦯Bloques ocupados       : %d\n", stats->bloques_ocupados);
+    printf("⢏⢢⣀⡔⡹Bloques libres         : %d\n", stats->bloques_libres);
+    printf("૮₍ ´ ꒳ `₎აFrag. externa (bloques): %d\n", stats->bloques_fragmentacion_externa);
+    printf("૮ ྀིᴗ͈ . ᴗ͈ ྀིაCreaciones exitosas    : %d\n", stats->eventos_creacion);
+    printf("˙𐃷˙Eliminaciones          : %d\n", stats->eventos_eliminacion);
+    printf("°❀⋆.ೃ࿔*:･Eventos de acceso      : %d\n", stats->eventos_acceso);
+    printf("ᡕᠵデᡁ᠊╾━Accesos totales disco  : %d\n", stats->total_accesos_disco);
+    printf("ㅤ ׅ 𝄂𝄚𝅦𝄚𝄞𝅄ㅤFallos de asignacion   : %d\n", stats->fallos_asignacion);
+    printf("˚.🎀༘⋆Corte por fragmentacion: %s\n", stats->detenida_por_fragmentacion ? "Si" : "No");
+    printf("▶︎ •၊၊||၊|။||||။‌‌‌‌‌၊|• 0:20\n");
+    printf("꒷꒦︶꒷꒦︶ ๋ ࣭ ⭑꒷꒦︶꒷꒦︶ ๋ ࣭ ⭑꒷꒦︶꒷꒦︶ ๋ ࣭ ⭑\n");
+}
