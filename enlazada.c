@@ -56,13 +56,14 @@ bool asignar_enlazada(Disco *disco, Archivo *archivo, int tamano_bloque_kb) {
 
 // Función para acceder a un bloque específico de un archivo enlazado siguiendo los enlaces
 int acceder_enlazada(Disco *disco, Archivo *archivo, int posicion_logica, int tamano_bloque_kb, int *accesos_necesarios) {
-    if (!disco || !archivo || tamano_bloque_kb <= 0 || archivo->cantidad_bloques <= 0) { // Valida parámetros de entrada y estado del archivo
+    (void)tamano_bloque_kb; // La posición lógica ya viene expresada como índice de bloque lógico
+
+    if (!disco || !archivo || archivo->cantidad_bloques <= 0) { // Valida parámetros de entrada y estado del archivo
         if (accesos_necesarios) *accesos_necesarios = 0; // Sin accesos si los parámetros son inválidos
         return -1; // Retorna -1 indicando error de acceso
     }
 
-    int indice_bloque_logico = posicion_logica / tamano_bloque_kb; // Calcula el bloque lógico correspondiente a la posición lógica
-    if (indice_bloque_logico < 0 || indice_bloque_logico >= archivo->cantidad_bloques) { // Verifica que el bloque lógico esté dentro del rango del archivo
+    if (posicion_logica < 0 || posicion_logica >= archivo->cantidad_bloques) { // Verifica que la posición lógica esté dentro del rango del archivo
         if (accesos_necesarios) *accesos_necesarios = 0; // Sin accesos si está fuera de rango
         return -1; // Retorna -1 por posición lógica fuera de límite
     }
@@ -70,14 +71,14 @@ int acceder_enlazada(Disco *disco, Archivo *archivo, int posicion_logica, int ta
     int bloque_actual = archivo->bloque_indice; // Comienza el recorrido desde el primer bloque enlazado del archivo
     int accesos = 0; // Contador de accesos a bloques realizados durante el recorrido
 
-    for (int paso = 0; paso <= indice_bloque_logico; paso++) { // Avanza enlace por enlace hasta llegar al bloque lógico solicitado
+    for (int paso = 0; paso <= posicion_logica; paso++) { // Avanza enlace por enlace hasta llegar al bloque lógico solicitado
         if (bloque_actual < 0 || bloque_actual >= disco->total_bloques) { // Verifica que el enlace actual esté dentro del disco
             if (accesos_necesarios) *accesos_necesarios = accesos; // Registra los accesos hechos hasta el fallo
             return -1; // Retorna -1 si el enlace es inválido
         }
         accesos++; // Cuenta el acceso a este bloque del disco
 
-        if (paso == indice_bloque_logico) { // Si ya llegamos al bloque lógico buscado, devolvemos su posición física
+        if (paso == posicion_logica) { // Si ya llegamos al bloque lógico buscado, devolvemos su posición física
             if (accesos_necesarios) *accesos_necesarios = accesos; // Guarda la cantidad total de accesos necesarios
             return bloque_actual; // Retorna la dirección física encontrada
         }
