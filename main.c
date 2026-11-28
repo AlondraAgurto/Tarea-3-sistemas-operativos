@@ -20,6 +20,12 @@ int main() {
 
     // Prueba de asignacion indexada
     Archivo *archivo2 = crear_archivo("video.mp4", 16); // Crea un archivo con el nombre "video.mp4" y tamaño de 16 KB
+    if (!archivo2) { // Verifica si el archivo fue creado correctamente
+        printf("Error al crear el archivo\n"); // Imprime un mensaje de error si no se pudo crear el archivo
+        liberar_disco(disco); // Libera el disco antes de salir
+        return 1; // Retorna un código de error
+    }
+
     if (asignar_indexada(disco, archivo2, tamano_bloque_kb)) { // Intenta asignar bloques en el disco para el archivo de forma indexada
         printf("Archivo '%s' asignado de forma indexada con exito .✦ ݁˖ !!\n", archivo2->nombre); // Imprime un mensaje indicando que el archivo fue asignado correctamente
     } else { // Si no se pudo asignar el archivo, imprime un mensaje de error

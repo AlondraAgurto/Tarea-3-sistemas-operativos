@@ -3,7 +3,7 @@
 #include "contigua.h"
 
 bool asignar_contigua(Disco *disco, Archivo *archivo, int tamano_bloque_kb) { // Asigna bloques contiguos en el disco para un archivo específico
-    if (!disco || !archivo) return false; // Verifica si los punteros son válidos
+    if (!disco || !archivo || tamano_bloque_kb <= 0) return false; // Verifica si los punteros y el tamaño de bloque son válidos
 
     int bloques_necesarios = calcular_bloques(archivo->tamano_kb, tamano_bloque_kb); // Calcula el número de bloques necesarios para almacenar el archivo
     if (bloques_necesarios <= 0) return false; // Verifica si el número de bloques necesarios es válido

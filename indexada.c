@@ -4,7 +4,7 @@
 
 // Función para asignar bloques en el disco para un archivo indexado específico
 bool asignar_indexada(Disco *disco, Archivo *archivo, int tamano_bloque_kb) { // Asigna bloques en el disco para un archivo indexado específico
-    if (!disco || !archivo) return false; // Verifica si los punteros son válidos
+    if (!disco || !archivo || tamano_bloque_kb <= 0) return false; // Verifica si los punteros y el tamaño de bloque son válidos
 
     int bloques_datos_necesarios = calcular_bloques(archivo->tamano_kb, tamano_bloque_kb); // Calcula el número de bloques de datos necesarios para almacenar el archivo
     if (bloques_datos_necesarios <= 0) return false; // Verifica si el número de bloques de datos necesarios es válido
@@ -40,6 +40,12 @@ bool asignar_indexada(Disco *disco, Archivo *archivo, int tamano_bloque_kb) { //
         return false; // Retorna false indicando que no se pudieron asignar suficientes bloques de datos
     }
 
+    archivo->bloques_datos = (int*) malloc(bloques_datos_necesarios * sizeof(int)); // Reserva memoria para el arreglo de índices de bloques de datos del archivo
+    if (!archivo->bloques_datos) { // Verifica si la memoria para los bloques de datos del archivo fue asignada correctamente
+        free(indices_temp); // Libera el arreglo temporal si falla la asignación final
+        return false; // Retorna false indicando que no se pudo asignar memoria para el archivo
+    }
+
     reservar_bloque(disco, pos_indice, archivo->nombre); // Reserva el bloque de índice en el disco para el archivo
     disco->bloques[pos_indice].indices = indices_temp; // Asigna el arreglo temporal de índices al bloque de índice en el disco
     disco->bloques[pos_indice].num_indices = bloques_datos_necesarios; // Asigna el número de índices al bloque de índice en el disco
@@ -50,7 +56,6 @@ bool asignar_indexada(Disco *disco, Archivo *archivo, int tamano_bloque_kb) { //
 
     archivo->bloque_indice = pos_indice; // Asigna la posición del bloque de índice al archivo
     archivo->cantidad_bloques = bloques_datos_necesarios; // Asigna la cantidad de bloques de datos al archivo
-    archivo->bloques_datos = (int*) malloc(bloques_datos_necesarios * sizeof(int)); // Reserva memoria para el arreglo de índices de bloques de datos del archivo
     for (int i = 0; i < bloques_datos_necesarios; i++) { // Itera sobre los bloques de datos encontrados y los asigna al arreglo de índices del archivo
         archivo->bloques_datos[i] = indices_temp[i]; // Guarda la posición física del bloque de datos reservado en el arreglo de índices del archivo
     }

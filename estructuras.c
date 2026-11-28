@@ -51,6 +51,7 @@ Archivo* crear_archivo(const char *nombre, int tamano_kb) { // Función para cre
     archivo->tamano_kb = tamano_kb; // Asignar el tamaño del archivo en kilobytes al campo correspondiente
     archivo->bloques_datos = NULL; // Inicializar el puntero a los bloques de datos como NULL
     archivo->cantidad_bloques = 0; // Inicializar la cantidad de bloques que contiene el archivo como 0
+    archivo->bloque_indice = -1; // Inicializar el bloque índice en -1 por defecto
 
     return archivo; // Retornar el puntero al archivo recién creado
 }
@@ -70,6 +71,7 @@ bool reservar_bloque(Disco *disco, int posicion, const char *nombre) { // Funci�
     if (!disco->bloques[posicion].ocupado) { // Verificar si el bloque en la posición especificada no está ocupado
         disco->bloques[posicion].ocupado = true; // Marcar el bloque como ocupado
         strncpy(disco->bloques[posicion].nombre_archivo, nombre, sizeof(disco->bloques[posicion].nombre_archivo) - 1); // Copiar el nombre del archivo al campo correspondiente del bloque, asegurando que no se desborde el buffer
+        disco->bloques[posicion].nombre_archivo[sizeof(disco->bloques[posicion].nombre_archivo) - 1] = '\0'; // Asegurar terminación nula del nombre del archivo
         return true; // Retornar true para indicar que la reserva del bloque fue exitosa
     }
     return false; // Retornar false para indicar que el bloque ya estaba ocupado y no se pudo reservar

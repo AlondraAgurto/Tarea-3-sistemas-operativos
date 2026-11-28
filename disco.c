@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdbool.h>
 #include "disco.h"
 
 // Calcula el espacio libre en el disco contando los bloques que no están ocupados
