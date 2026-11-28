@@ -4,29 +4,26 @@
 
 // Función para calcular la fragmentación externa en bloques
 static int calcular_fragmentacion_externa_bloques(const Disco *disco) {
-    if (!disco || !disco->bloques || disco->total_bloques <= 0) { // Validación de punteros nulos y tamaño de disco
+    if (!disco || !disco->bloques || disco->total_bloques <= 0) {
         return 0;
     }
 
-    // Variables para rastrear el tramo actual de bloques libres y el máximo tramo encontrado
     int tramo_actual = 0;
     int max_tramo_libre = 0;
     int total_libres = 0;
 
-    // Recorremos todos los bloques del disco
     for (int i = 0; i < disco->total_bloques; i++) {
-        if (!disco->bloques[i].ocupado) { // Si el bloque no está ocupado, incrementamos el contador de bloques libres y el tramo actual
-            total_libres++; // Incrementar el contador de bloques libres
-            tramo_actual++; // Incrementar el tramo actual de bloques libres
-            if (tramo_actual > max_tramo_libre) { // Actualizar el máximo tramo de bloques libres si el tramo actual es mayor
+        if (!disco->bloques[i].ocupado) {
+            total_libres++;
+            tramo_actual++;
+            if (tramo_actual > max_tramo_libre) {
                 max_tramo_libre = tramo_actual;
             }
-        } else { // Si el bloque está ocupado, reiniciamos el tramo actual a 0
+        } else {
             tramo_actual = 0;
         }
     }
 
-    // Si no hay bloques libres, la fragmentación externa es 0. De lo contrario, calculamos la fragmentación externa como la diferencia entre el total de bloques libres y el máximo tramo de bloques libres.
     if (total_libres == 0) {
         return 0;
     }
@@ -35,9 +32,8 @@ static int calcular_fragmentacion_externa_bloques(const Disco *disco) {
 
 // Función para calcular estadísticas de la simulación
 void calcular_estadisticas(const Disco *disco, EstadoSimulacion *estado, EstadisticasSimulacion *stats) {
-    if (!stats) return; //  Verificar si el puntero de estadísticas es NULL
+    if (!stats) return;
 
-    // Inicializar todas las estadísticas a cero
     stats->bloques_totales = 0;
     stats->bloques_ocupados = 0;
     stats->bloques_libres = 0;
@@ -47,23 +43,21 @@ void calcular_estadisticas(const Disco *disco, EstadoSimulacion *estado, Estadis
     stats->eventos_acceso = 0;
     stats->fallos_asignacion = 0;
     stats->total_accesos_disco = 0;
+    stats->promedio_accesos = 0.0;
     stats->detenida_por_fragmentacion = false;
 
-    // Si el disco es válido, calculamos los bloques totales, ocupados, libres y la fragmentación externa
     if (disco && disco->bloques && disco->total_bloques > 0) {
-        stats->bloques_totales = disco->total_bloques; // Asignar el número total de bloques del disco a las estadísticas
-        for (int i = 0; i < disco->total_bloques; i++) { // Recorrer todos los bloques del disco y contar cuántos están ocupados y cuántos están libres
-            if (disco->bloques[i].ocupado) { // Si el bloque está ocupado, incrementamos el contador de bloques ocupados
+        stats->bloques_totales = disco->total_bloques;
+        for (int i = 0; i < disco->total_bloques; i++) {
+            if (disco->bloques[i].ocupado) {
                 stats->bloques_ocupados++;
-            } else { // Si el bloque está libre, incrementamos el contador de bloques libres
+            } else {
                 stats->bloques_libres++;
             }
         }
-        // Calcular la fragmentación externa en bloques utilizando la función auxiliar
         stats->bloques_fragmentacion_externa = calcular_fragmentacion_externa_bloques(disco);
     }
 
-    // Si el estado de la simulación es válido, copiamos los eventos y la bandera de detención por fragmentación a las estadísticas
     if (estado) {
         pthread_mutex_lock(&estado->mutex);
         stats->eventos_creacion = estado->eventos_creacion;
@@ -74,6 +68,10 @@ void calcular_estadisticas(const Disco *disco, EstadoSimulacion *estado, Estadis
         stats->detenida_por_fragmentacion = estado->detenida_por_fragmentacion;
         pthread_mutex_unlock(&estado->mutex);
     }
+
+    stats->promedio_accesos = (stats->eventos_acceso > 0)
+        ? ((double)stats->total_accesos_disco / (double)stats->eventos_acceso)
+        : 0.0;
 }
 
 void imprimir_estadisticas(const ParametrosSimulacion *params, const EstadisticasSimulacion *stats) {
@@ -91,8 +89,9 @@ void imprimir_estadisticas(const ParametrosSimulacion *params, const Estadistica
     printf("˙𐃷˙Eliminaciones          : %d\n", stats->eventos_eliminacion);
     printf("°❀⋆.ೃ࿔*:･Eventos de acceso      : %d\n", stats->eventos_acceso);
     printf("ᡕᠵデᡁ᠊╾━Accesos totales disco  : %d\n", stats->total_accesos_disco);
+    printf("✦Promedio accesos/bloque  : %.2f\n", stats->promedio_accesos);
     printf("ㅤ ׅ 𝄂𝄚𝅦𝄚𝄞𝅄ㅤFallos de asignacion   : %d\n", stats->fallos_asignacion);
     printf("˚.🎀༘⋆Corte por fragmentacion: %s\n", stats->detenida_por_fragmentacion ? "Si" : "No");
-    printf("▶︎ •၊၊||၊|။||||။‌‌‌‌‌၊|• 0:20\n");
+    printf("▶︎ •၊၊||၊|။||||။၊|• 0:20\n");
     printf("꒷꒦︶꒷꒦︶ ๋ ࣭ ⭑꒷꒦︶꒷꒦︶ ๋ ࣭ ⭑꒷꒦︶꒷꒦︶ ๋ ࣭ ⭑\n");
 }
