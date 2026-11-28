@@ -94,3 +94,92 @@ static bool leer_mecanismo(MecanismoAsignacion *mec) {
         printf("Mecanismo invalido. Debe ser contigua, enlazada o indexada.\n");
     }
 }
+
+static bool leer_rango_archivos(int total_bloques, int tamano_bloque_kb, int *tam_min, int *tam_max) {
+    int max_util_kb = total_bloques * tamano_bloque_kb;
+
+    if (!tam_min || !tam_max || max_util_kb <= 0) {
+        return false;
+    }
+
+    while (true) {
+        int min_tmp = 0;
+        int max_tmp = 0;
+
+        while (!leer_entero_positivo("Tamano minimo de archivo (KB): ", &min_tmp)) {
+            printf("Entrada invalida. Ingrese un entero positivo en KB.\n");
+        }
+
+        while (!leer_entero_positivo("Tamano maximo de archivo (KB): ", &max_tmp)) {
+            printf("Entrada invalida. Ingrese un entero positivo en KB.\n");
+        }
+
+        if (min_tmp > max_tmp) {
+            printf("El tamano minimo (%d KB) no puede ser mayor que el maximo (%d KB).\n", min_tmp, max_tmp);
+            continue;
+        }
+
+        if (max_tmp > max_util_kb) {
+            printf("El tamano maximo (%d KB) supera la capacidad total del disco (%d KB).\n", max_tmp, max_util_kb);
+            continue;
+        }
+
+        *tam_min = min_tmp;
+        *tam_max = max_tmp;
+        return true;
+    }
+}
+
+// Función principal para leer y validar todos los parámetros de simulación
+bool leer_y_validar_parametros(ParametrosSimulacion *params) {
+    if (!params) { // Verifica que el puntero no sea nulo
+        return false;
+    }
+
+    // Inicializa variables para almacenar los valores ingresados por el usuario
+    int disco_mb = 0;
+    int bloque_kb = 0;
+
+    // Solicita al usuario que ingrese el tamaño del disco en MB y valida la entrada
+    while (!leer_entero_positivo("Tamano del disco (MB): ", &disco_mb)) {
+        printf("Entrada invalida. Ingrese un entero positivo en MB.\n");
+    }
+
+    // Solicita al usuario que ingrese el tamaño del bloque en KB y valida la entrada
+    while (!leer_entero_positivo("Tamano de bloque (KB): ", &bloque_kb)) {
+        printf("Entrada invalida. Ingrese un entero positivo en KB.\n");
+    }
+
+    // Calcula el número total de bloques disponibles en el disco
+    long total_kb = (long)disco_mb * 1024L;
+    int total_bloques = (int)(total_kb / bloque_kb);
+
+    // Verifica que el número total de bloques sea mayor que cero
+    if (total_bloques <= 0) {
+        printf("Configuracion invalida: el tamano de bloque supera la capacidad del disco.\n");
+        return false;
+    }
+
+    // Solicita al usuario que ingrese el mecanismo de asignación y valida la entrada
+    MecanismoAsignacion mec;
+    if (!leer_mecanismo(&mec)) {
+        return false;
+    }
+
+    // Solicita al usuario que ingrese el rango de tamaños de archivo y valida la entrada
+    int tam_min = 0;
+    int tam_max = 0;
+    if (!leer_rango_archivos(total_bloques, bloque_kb, &tam_min, &tam_max)) {
+        return false;
+    }
+
+    // Asigna los valores ingresados y calculados a la estructura de parámetros
+    params->tamano_disco_mb = disco_mb;
+    params->tamano_bloque_kb = bloque_kb;
+    params->total_bloques = total_bloques;
+    params->mecanismo = mec;
+    params->tam_min_archivo_kb = tam_min;
+    params->tam_max_archivo_kb = tam_max;
+
+    return true;
+}
