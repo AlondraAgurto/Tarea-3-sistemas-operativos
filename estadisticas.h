@@ -21,7 +21,7 @@ typedef struct {
 } EstadisticasSimulacion;
 
 // Función para calcular estadísticas de la simulación
-void calcular_estadisticas(const Disco *disco, const EstadoSimulacion *estado, EstadisticasSimulacion *stats);
+void calcular_estadisticas(const Disco *disco, EstadoSimulacion *estado, EstadisticasSimulacion *stats);
 void imprimir_estadisticas(const ParametrosSimulacion *params, const EstadisticasSimulacion *stats);
 
 #endif
