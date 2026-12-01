@@ -5,12 +5,14 @@
 
 // Función para crear un disco con un número específico de bloques y tamaño de bloque
 Disco* crear_disco(int total_bloques, int tamano_bloque_kb) {
+    if (total_bloques <= 0 || tamano_bloque_kb <= 0) return NULL; // Verifica que la cantidad de bloques y el tamaño de bloque sean positivos
+
     Disco *disco = (Disco*) malloc(sizeof(Disco)); // Asignar memoria para la estructura Disco
     if (!disco) return NULL;// Verificar si la asignación de memoria fue exitosa
 
     disco->total_bloques = total_bloques; // Asignar el número total de bloques al disco
     disco->tamano_bloque_kb = tamano_bloque_kb; // Asignar el tamaño de cada bloque al disco
-    disco->bloques = (Bloque*) malloc(total_bloques * sizeof(Bloque)); // Asignar memoria para el arreglo de bloques del disco
+    disco->bloques = (Bloque*) malloc((size_t)total_bloques * sizeof(Bloque)); // Asignar memoria para el arreglo de bloques del disco
 
     if (!disco->bloques) { // Verificar si la asignación de memoria para los bloques fue exitosa
         free(disco); // Liberar la memoria del disco si la asignación de bloques falla
@@ -43,6 +45,8 @@ void liberar_disco(Disco *disco) { // Función para liberar la memoria ocupada p
 }
 
 Archivo* crear_archivo(const char *nombre, int tamano_kb) { // Función para crear un archivo con un nombre y tamaño especificados
+    if (!nombre || tamano_kb <= 0) return NULL; // Verifica que el nombre exista y que el tamaño en KB sea válido
+
     Archivo *archivo = (Archivo*) malloc(sizeof(Archivo)); // Asignar memoria para la estructura Archivo
     if (!archivo) return NULL; // Verificar si la asignación de memoria fue exitosa
 
@@ -66,11 +70,12 @@ void liberar_archivo(Archivo *archivo) { // Función para liberar la memoria ocu
 }
 
 bool reservar_bloque(Disco *disco, int posicion, const char *nombre) { // Función para reservar un bloque en el disco para un archivo específico
-    if (!disco || posicion < 0 || posicion >= disco->total_bloques) return false; // Verificar si el puntero al disco es NULL o si la posición del bloque es inválida
+    if (!disco || !disco->bloques || posicion < 0 || posicion >= disco->total_bloques) return false; // Verificar si el puntero al disco o sus bloques es NULL o si la posición es inválida
 
     if (!disco->bloques[posicion].ocupado) { // Verificar si el bloque en la posición especificada no está ocupado
+        const char *nombre_seguro = nombre ? nombre : "archivo"; // Usa un nombre por defecto si el puntero recibido es NULL
         disco->bloques[posicion].ocupado = true; // Marcar el bloque como ocupado
-        strncpy(disco->bloques[posicion].nombre_archivo, nombre, sizeof(disco->bloques[posicion].nombre_archivo) - 1); // Copiar el nombre del archivo al campo correspondiente del bloque, asegurando que no se desborde el buffer
+        strncpy(disco->bloques[posicion].nombre_archivo, nombre_seguro, sizeof(disco->bloques[posicion].nombre_archivo) - 1); // Copiar el nombre del archivo al campo correspondiente del bloque, asegurando que no se desborde el buffer
         disco->bloques[posicion].nombre_archivo[sizeof(disco->bloques[posicion].nombre_archivo) - 1] = '\0'; // Asegurar terminación nula del nombre del archivo
         return true; // Retornar true para indicar que la reserva del bloque fue exitosa
     }
@@ -78,7 +83,7 @@ bool reservar_bloque(Disco *disco, int posicion, const char *nombre) { // Funci�
 }
 
 bool liberar_bloque(Disco *disco, int posicion) { // Función para liberar un bloque en el disco, marcándolo como disponible y eliminando cualquier referencia a un archivo
-    if (!disco || posicion < 0 || posicion >= disco->total_bloques) return false;   // Verificar si el puntero al disco es NULL o si la posición del bloque es inválida
+    if (!disco || !disco->bloques || posicion < 0 || posicion >= disco->total_bloques) return false;   // Verificar si el puntero al disco o sus bloques es NULL o si la posición es inválida
 
     disco->bloques[posicion].ocupado = false; // Marcar el bloque como no ocupado
     memset(disco->bloques[posicion].nombre_archivo, 0, sizeof(disco->bloques[posicion].nombre_archivo)); // Limpiar el nombre del archivo asociado al bloque
@@ -93,6 +98,6 @@ bool liberar_bloque(Disco *disco, int posicion) { // Función para liberar un bl
 }
 
 int calcular_bloques(int tamano_kb, int tamano_bloque_kb) { // Función para calcular el número de bloques necesarios para almacenar un archivo de un tamaño dado, considerando el tamaño de bloque especificado
-    if (tamano_bloque_kb <= 0) return 0; // Verificar si el tamaño de bloque es inválido (menor o igual a 0) y retornar 0 en ese caso
+    if (tamano_kb <= 0 || tamano_bloque_kb <= 0) return 0; // Verificar si el tamaño del archivo o del bloque es inválido (menor o igual a 0) y retornar 0 en ese caso
     return (tamano_kb + tamano_bloque_kb - 1) / tamano_bloque_kb; // Calcular y retornar el número de bloques necesarios utilizando la fórmula de techo para la división
 }
