@@ -2,62 +2,75 @@
 #include <stdlib.h>
 #include "contigua.h"
 
-bool asignar_contigua(Disco *disco, Archivo *archivo, int tamano_bloque_kb) { // Asigna bloques contiguos en el disco para un archivo específico
-    if (!disco || !archivo || tamano_bloque_kb <= 0) return false; // Verifica si los punteros y el tamaño de bloque son válidos
+bool asignar_contigua(Disco *disco, Archivo *archivo, int cantidad_bloques) {
+    if (!disco || !archivo || !disco->bloques || disco->total_bloques <= 0) return false;
 
-    int bloques_necesarios = calcular_bloques(archivo->tamano_kb, tamano_bloque_kb); // Calcula el número de bloques necesarios para almacenar el archivo
-    if (bloques_necesarios <= 0) return false; // Verifica si el número de bloques necesarios es válido
+    int bloques_necesarios = cantidad_bloques;
+    if (bloques_necesarios <= 0) {
+        bloques_necesarios = calcular_bloques(archivo->tamano_kb, disco->tamano_bloque_kb);
+    }
+    if (bloques_necesarios <= 0 || bloques_necesarios > disco->total_bloques) return false;
 
-    int inicio = -1; // Variable para almacenar la posición inicial de los bloques contiguos
-    int consecutivos = 0; // Variable para contar los bloques contiguos encontrados
+    int inicio = -1;
+    int consecutivos = 0;
 
-    for (int i = 0; i < disco->total_bloques; i++) { // Itera sobre todos los bloques del disco
-        if (!disco->bloques[i].ocupado) { // Verifica si el bloque actual está libre
-            if (consecutivos == 0) { // Si es el primer bloque libre encontrado, guarda la posición inicial
-                inicio = i; // Guarda la posición inicial del primer bloque libre
+    for (int i = 0; i < disco->total_bloques; i++) {
+        if (!disco->bloques[i].ocupado) {
+            if (consecutivos == 0) {
+                inicio = i;
             }
-            consecutivos++; // Incrementa el contador de bloques contiguos encontrados
-            if (consecutivos == bloques_necesarios) { // Si se han encontrado suficientes bloques contiguos, sale del bucle
-                break; // Sale del bucle si se han encontrado suficientes bloques contiguos
+            consecutivos++;
+            if (consecutivos == bloques_necesarios) {
+                break;
             }
-        } else { // Si el bloque actual está ocupado, reinicia el contador de bloques contiguos
-            consecutivos = 0; // Reinicia el contador de bloques contiguos encontrados
-            inicio = -1; // Reinicia la posición inicial ya que se encontró un bloque ocupado
+        } else {
+            consecutivos = 0;
+            inicio = -1;
         }
     }
 
-    if (consecutivos < bloques_necesarios) { // Si no se encontraron suficientes bloques contiguos, retorna false
-        return false; // Retorna false si no se encontraron suficientes bloques contiguos
+    if (inicio < 0 || consecutivos < bloques_necesarios) {
+        return false;
     }
 
-    archivo->cantidad_bloques = bloques_necesarios; // Asigna la cantidad de bloques al archivo
-    archivo->bloques_datos = (int*) malloc(bloques_necesarios * sizeof(int)); // Reserva memoria para el arreglo de índices de bloques del archivo
-    if (!archivo->bloques_datos) return false; // Verifica si la memoria fue asignada correctamente
+    int *bloques_temp = (int*) malloc((size_t)bloques_necesarios * sizeof(int));
+    if (!bloques_temp) return false;
 
-    for (int i = 0; i < bloques_necesarios; i++) { // Itera sobre los bloques contiguos encontrados y los reserva en el disco
-        int pos_fisica = inicio + i; // Calcula la posición física del bloque a reservar
-        reservar_bloque(disco, pos_fisica, archivo->nombre); // Llama a la función para reservar el bloque en el disco
-        archivo->bloques_datos[i] = pos_fisica; // Guarda la posición física del bloque reservado en el arreglo de índices del archivo
+    for (int i = 0; i < bloques_necesarios; i++) {
+        int pos_fisica = inicio + i;
+        if (!reservar_bloque(disco, pos_fisica, archivo->nombre)) {
+            for (int j = 0; j < i; j++) {
+                liberar_bloque(disco, bloques_temp[j]);
+            }
+            free(bloques_temp);
+            return false;
+        }
+        bloques_temp[i] = pos_fisica;
     }
 
-    return true; // Retorna true indicando que la asignación fue exitosa
+    archivo->bloques_datos = bloques_temp;
+    archivo->cantidad_bloques = bloques_necesarios;
+    archivo->bloque_indice = inicio;
+
+    return true;
 }
 
-int acceder_contigua(Archivo *archivo, int posicion_logica, int tamano_bloque_kb, int *accesos_necesarios) { // Accede a un bloque específico de un archivo contiguo en el disco
-    if (!archivo || tamano_bloque_kb <= 0 || archivo->cantidad_bloques == 0) { // Verifica si los parámetros son válidos
-        if (accesos_necesarios) *accesos_necesarios = 0; // Si el puntero de accesos_necesarios no es nulo, asigna 0 indicando que no se realizaron accesos
-        return -1; // Retorna -1 indicando que no se pudo acceder al bloque
+int acceder_contigua(Archivo *archivo, int posicion_logica, int tamano_bloque_kb, int *accesos_necesarios) {
+    (void)tamano_bloque_kb;
+
+    if (accesos_necesarios) *accesos_necesarios = 0;
+
+    if (!archivo || !archivo->bloques_datos || archivo->cantidad_bloques <= 0) {
+        return -1;
     }
 
-    int indice_bloque_logico = posicion_logica / tamano_bloque_kb; // Calcula el índice del bloque lógico correspondiente a la posición lógica proporcionada
-    if (indice_bloque_logico < 0 || indice_bloque_logico >= archivo->cantidad_bloques) { // Verifica si el índice del bloque lógico está dentro de los límites del archivo
-        if (accesos_necesarios) *accesos_necesarios = 0; // Si el puntero de accesos_necesarios no es nulo, asigna 0 indicando que no se realizaron accesos
-        return -1; // Retorna -1 indicando que la posición lógica está fuera de los límites del archivo
+    if (posicion_logica < 0 || posicion_logica >= archivo->cantidad_bloques) {
+        return -1;
     }
 
-    if (accesos_necesarios) { // Si el puntero de accesos_necesarios no es nulo, asigna 1 indicando que se realizó un acceso
-        *accesos_necesarios = 1; // Asigna 1 indicando que se realizó un acceso
+    if (accesos_necesarios) {
+        *accesos_necesarios = 1;
     }
 
-    return archivo->bloques_datos[indice_bloque_logico]; // Retorna la posición física del bloque correspondiente al índice del bloque lógico
+    return archivo->bloques_datos[posicion_logica];
 }
